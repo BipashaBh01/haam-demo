@@ -1,0 +1,68 @@
+# Gate G5: every merge to main builds and then waits for a human to approve
+# the `production` environment before deploying.
+# Configure in GitHub → Settings → Environments → production:
+#   - Required reviewers: the product owner (and backups)
+#   - Deployment branches: main only
+#   - Secrets: production credentials live ONLY here
+#
+# CHL Primitives: deploys are manual (haam.config.json "deploy": "manual"), so the
+# push-to-main trigger is removed. Merges start no deploy; run it by hand if ever needed.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why are you deploying manually? (redeploy / rollback / hotfix)"
+        required: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: make setup
+      - run: make check
+
+  deploy:
+    name: deploy-production
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: make setup
+
+      - name: Deploy
+        run: make deploy
+        env:
+          # No production secrets: nothing is deployed (see the Makefile's deploy target).
+          DEPLOY_REASON: ${{ github.event.inputs.reason || 'merge to main' }}
+
+      - name: Smoke test
+        if: vars.PRODUCTION_URL != ''
+        run: make smoke
+        env:
+          SMOKE_URL: ${{ vars.PRODUCTION_URL }}

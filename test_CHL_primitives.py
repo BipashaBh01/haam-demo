@@ -13,9 +13,6 @@ import math
 import pytest
 
 from CHL_primitives import (
-    HEAD_TURN_DEGREES,
-    HEAD_TILT_DEGREES,
-    HEAD_PITCH_DEGREES,
     _valid,
     head_turn_left,
     head_turn_right,

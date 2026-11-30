@@ -1,0 +1,20 @@
+# --- HAAM ---
+# Append these lines to your existing .gitignore
+# Personal Claude Code files (never shared)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+# Secrets
+.env
+.env.*
+!.env.example
+AGENTS.local.md
+# HAAM tool: personal credentials never live in the repo
+.haam/
+# --- /HAAM ---
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
