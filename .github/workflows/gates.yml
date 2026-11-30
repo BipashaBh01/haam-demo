@@ -34,10 +34,6 @@ name: Gates
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review, edited]
-  # >>> haam:changeover
-  pull_request:
-    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review, edited]
-  # <<< haam:changeover
   issue_comment:
     types: [created, edited]
   issues:
@@ -87,25 +83,6 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-
-            // >>> haam:changeover (haam.py update removes it, with the `pull_request` trigger, once main's copy has this file)
-            // A `pull_request` run is the PR's own copy of this file. It decides release-gate only while main's copy
-            // does not listen to `pull_request_target` (the PR that brings this file); once main's does, main's run
-            // decides and this one posts nothing. If main's copy can't be read, it posts nothing either: never two.
-            if (context.eventName === 'pull_request') {
-              let mainDecides = true;
-              try {
-                const { data } = await github.rest.repos.getContent({ owner, repo, path: '.github/workflows/gates.yml' });
-                mainDecides = /^ {2}pull_request_target:\s*$/m.test(Buffer.from(data.content, 'base64').toString());
-              } catch (e) {
-                core.warning(`Couldn't read main's copy of gates.yml (${e.message}): this run, the PR's own copy, posts nothing`);
-              }
-              if (mainDecides) {
-                core.info("main's copy of gates.yml runs on pull_request_target and decides release-gate: this run posts nothing");
-                return;
-              }
-            }
-            // <<< haam:changeover
 
             // Settings come from the default branch, never from the PR (which its author controls).
             let tracker = '';
