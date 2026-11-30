@@ -1,0 +1,10 @@
+# Tool settings only (this is not a packaged project).
+
+[tool.ruff]
+target-version = "py311"
+# The HAAM kit's own files and agent worktrees are not project code.
+extend-exclude = ["tools", "scripts", ".agents", ".claude", ".grok", ".gemini", ".cursor", ".haam"]
+
+[tool.pytest.ini_options]
+# Keep pytest out of agent worktrees (copies of this repo) and the kit's folders.
+norecursedirs = [".git", ".claude", ".agents", ".grok", ".gemini", ".cursor", ".haam", "tools", "scripts", "docs"]

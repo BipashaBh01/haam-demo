@@ -1,0 +1,5 @@
+# Tools for development and CI (installed by `make setup`).
+# CHL_primitives.py itself uses only the Python standard library.
+pytest==9.0.3
+ruff==0.9.10
+pip-audit==2.7.3
