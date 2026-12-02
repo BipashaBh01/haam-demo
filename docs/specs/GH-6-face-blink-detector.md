@@ -1,7 +1,7 @@
 # Spec: #6 Detect a blink as a liveness signal (face_blink)
 
 - **Issue:** #6 · **Assessment:** [docs/assessments/GH-6-face-blink-detector.md](../assessments/GH-6-face-blink-detector.md) (Option A approved at G1, priority High) · **ADRs:** none
-- **Status:** Draft · **Approved by:** — on —
+- **Status:** Approved · **Approved by:** BipashaBh01 (product owner) on 2026-12-02
 - **Protected areas:** ⚠️ **detection logic and thresholds in `CHL_primitives.py`** (AGENTS.md §4) → `human-review`. Human code review at G3. Not eligible for the no-UAT lane.
 
 ## 1. Goal
@@ -12,7 +12,7 @@ Add the first Group 2 (face) detector, `face_blink`. It tells the challenge whet
 - As a person doing the challenge, I want my real blink detected, and not a squint, a wink or a frame where my eyes weren't measured, so that I pass when I really blink and nobody passes by accident.
 
 ## 3. Acceptance criteria
-Openness values are on a 0.0 (fully closed) to 1.0 (fully open) scale. `T` is the new constant `FACE_BLINK_OPENNESS`. Its value is still to be decided (see §9, Q1). Tests use values relative to `T`, so they don't depend on the number.
+Openness values are on a 0.0 (fully closed) to 1.0 (fully open) scale. `T` is the new constant `FACE_BLINK_OPENNESS`, provisionally 0.2 (see §9, Q1). Tests use values relative to `T`, so they don't depend on the number.
 
 **AC1: Both eyes closed fires**
 - Given left-eye openness `< T` and right-eye openness `< T` (e.g. both 0.0, or both `T - 0.05`)
@@ -51,7 +51,7 @@ Openness values are on a 0.0 (fully closed) to 1.0 (fully open) scale. `T` is th
 
 **AC8: The threshold is a named constant**
 - Given the module is imported
-- Then `FACE_BLINK_OPENNESS` is a float strictly between 0.0 and 1.0, defined in the THRESHOLDS section at the top with a comment saying what it means and where its value came from
+- Then `FACE_BLINK_OPENNESS` is a float strictly between 0.0 and 1.0 (provisionally 0.2), defined in the THRESHOLDS section at the top with a comment saying what it means and that the value is provisional until confirmed with real readings
 
 **AC9: Existing detectors are unchanged**
 - Given the existing head and hand tests
@@ -70,7 +70,7 @@ Openness values are on a 0.0 (fully closed) to 1.0 (fully open) scale. `T` is th
 ## 5. Design notes
 - **Files / modules likely touched:**
   - `CHL_primitives.py`:
-    - `FACE_BLINK_OPENNESS` in the THRESHOLDS section, with a comment. Value from §9 Q1.
+    - `FACE_BLINK_OPENNESS = 0.2` in the THRESHOLDS section, with a comment marking it clearly as **provisional**: not yet based on real readings, to be confirmed before any live use (§9 Q1).
     - A new `FACE DETECTORS (Group 2)` section between the head registry and the hand detectors, with `face_blink(left_eye, right_eye) -> bool`. It checks `_valid(left_eye, right_eye)` first (NaN → `False`), then returns `left_eye < FACE_BLINK_OPENNESS and right_eye < FACE_BLINK_OPENNESS`.
     - The docstring states the 0.0 = closed / 1.0 = open scale, that one frame means "eyes closed", and that the challenge stage must check open → closed → open.
     - A `FACE REGISTRY` section with `FACE_DETECTORS = {"face_blink": face_blink}`.
@@ -114,6 +114,7 @@ Openness values are on a 0.0 (fully closed) to 1.0 (fully open) scale. `T` is th
 Not split. About 40 lines of code, 70 of tests and 10 of docs: well under 1 day / 400 lines.
 
 ## 9. Open questions
-1. **Threshold value (blocks approval).** `PRODUCT.md` says thresholds need evidence from real readings. What value should `FACE_BLINK_OPENNESS` have, and from which readings (summary numbers only, e.g. "open 0.7–0.95, blink 0.0–0.12, squint 0.3–0.4 across N people")? If no readings exist yet, do you accept a provisional value (e.g. 0.2) marked as provisional in the comment, on the condition that the app doesn't use `face_blink` in a live challenge until it's confirmed?
-2. **Challenge stage.** Does the face-verification app already require open → closed → open for a blink? If not, it needs its own issue in that app before `face_blink` is used live (a closed-eyes photo would otherwise pass).
-3. **Upstream scale.** Does your tracker give openness (1.0 = open) or a blink score (1.0 = closed)? The spec assumes the app converts to openness before calling. This affects UAT step 3, not the code.
+None open. Answered by the product owner on 2026-12-02:
+1. **Threshold value:** use a **provisional** `FACE_BLINK_OPENNESS = 0.2`. Its comment in `CHL_primitives.py` must say clearly that it is provisional, not yet based on real readings, and must be confirmed with real readings before any live use. Confirming it is a later change with evidence stated in its PR (`PRODUCT.md` non-negotiable).
+2. **Challenge stage:** the open → closed → open blink sequence is the challenge app's job and out of scope here (§4).
+3. **Upstream scale:** the calling app converts to the 0.0 = closed / 1.0 = open scale before calling `face_blink` (§4).
