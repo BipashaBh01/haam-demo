@@ -6,9 +6,9 @@
 #  recording to work out the order the actions occurred in.
 #
 #  This file is built group by group:
-#    Group 1  head  (this step)
-#    Group 2  face  (next)
-#    Group 3  hand  (after)
+#    Group 1  head  (done)
+#    Group 2  face  (started: face_blink)
+#    Group 3  hand  (done)
 # ============================================================================
 
 from __future__ import annotations
@@ -33,6 +33,13 @@ HEAD_TILT_DEGREES = 18.0
 
 # How many degrees of pitch counts as a deliberate look up or down.
 HEAD_PITCH_DEGREES = 15.0
+
+# Eye openness (0.0 = fully closed, 1.0 = fully open) below which an eye
+# counts as closed for a blink. Both eyes must be below it.
+# PROVISIONAL: 0.2 is a starting value, NOT yet based on real readings.
+# Confirm it with real openness readings (blinks, open eyes, squints,
+# looking down) before face_blink is used in any live challenge.
+FACE_BLINK_OPENNESS = 0.2
 
 
 # ============================================================================
@@ -142,10 +149,10 @@ def head_look_up(yaw, pitch, roll) -> bool:
 
 
 # ============================================================================
-#  REGISTRY (head only for now)
+#  HEAD REGISTRY
 # ============================================================================
 #  Maps each primitive key to the function that detects it on one frame. Face
-#  and hand entries are added in the next groups.
+#  and hand actions have their own registries below.
 # ============================================================================
 
 HEAD_DETECTORS = {
@@ -155,6 +162,43 @@ HEAD_DETECTORS = {
     "head_tilt_right": head_tilt_right,
     "head_look_down":  head_look_down,
     "head_look_up":    head_look_up,
+}
+
+
+# ============================================================================
+#  FACE DETECTORS (Group 2)
+# ============================================================================
+#  Each takes face measurements for one frame and returns True when that face
+#  action is happening on this frame. Values may be NaN when they were not
+#  measured, which always returns False.
+# ============================================================================
+
+def face_blink(left_eye, right_eye) -> bool:
+    """Both eyes closed on this frame (the closed part of a blink).
+
+    left_eye and right_eye are eye openness from 0.0 (fully closed) to 1.0
+    (fully open). The calling app converts its tracker's score to this scale.
+
+    On one frame this means "eyes closed", not a whole blink: a photo with
+    closed eyes would fire on every frame. The challenge stage must require
+    open -> closed -> open across frames to count a blink.
+    """
+
+    # Need both eyes measured.
+    if not _valid(left_eye, right_eye):
+        return False
+
+    # Both eyes must be below the threshold, so a wink does not count.
+    # Strictly below, so a value exactly at the threshold does not fire.
+    return left_eye < FACE_BLINK_OPENNESS and right_eye < FACE_BLINK_OPENNESS
+
+
+# ============================================================================
+#  FACE REGISTRY
+# ============================================================================
+
+FACE_DETECTORS = {
+    "face_blink": face_blink,
 }
 
 

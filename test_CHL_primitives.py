@@ -2,7 +2,7 @@
 #  test_CHL_primitives.py — tests for the per-frame action detectors
 # ============================================================================
 #  Each detector answers "is this action happening in this one frame?".
-#  These tests check each head and hand detector says True when the action
+#  These tests check each head, face and hand detector says True when the action
 #  is clearly present, and False otherwise (wrong direction, below the
 #  threshold, unknown angles, or a non-matching finger pattern).
 #
@@ -21,6 +21,9 @@ from CHL_primitives import (
     head_look_down,
     head_look_up,
     HEAD_DETECTORS,
+    FACE_BLINK_OPENNESS,
+    face_blink,
+    FACE_DETECTORS,
     hand_one_finger,
     hand_peace,
     hand_three,
@@ -144,6 +147,69 @@ def test_head_registry_has_all_six():
     }
     for fn in HEAD_DETECTORS.values():
         assert callable(fn)
+
+
+# ===========================================================================
+#  FACE — blink (both eyes closed on this frame)
+# ===========================================================================
+#  Openness: 0.0 = fully closed, 1.0 = fully open. Values are set relative
+#  to the threshold so these tests hold if the provisional value changes.
+
+T = FACE_BLINK_OPENNESS
+
+
+def test_face_blink_fires_when_both_eyes_closed():
+    """AC1: both eyes below the threshold is a blink frame."""
+    assert face_blink(left_eye=0.0, right_eye=0.0) is True
+    assert face_blink(left_eye=T - 0.05, right_eye=T - 0.05) is True
+
+
+def test_face_blink_false_when_eyes_open():
+    """AC2: open eyes, or just above the threshold, never fire."""
+    assert face_blink(left_eye=1.0, right_eye=1.0) is False
+    assert face_blink(left_eye=T + 0.05, right_eye=T + 0.05) is False
+
+
+def test_face_blink_false_at_threshold():
+    """AC3: exactly at the threshold is not closed (strict comparison)."""
+    assert face_blink(left_eye=T, right_eye=T) is False
+    assert face_blink(left_eye=T, right_eye=0.0) is False
+    assert face_blink(left_eye=0.0, right_eye=T) is False
+
+
+def test_face_blink_false_on_wink():
+    """AC4: one eye closed and the other open is a wink, not a blink."""
+    assert face_blink(left_eye=0.0, right_eye=1.0) is False
+    assert face_blink(left_eye=1.0, right_eye=0.0) is False
+
+
+def test_face_blink_false_on_nan():
+    """AC5: an unmeasured eye (NaN) can never fire, even if the other is closed."""
+    assert face_blink(left_eye=math.nan, right_eye=0.0) is False
+    assert face_blink(left_eye=0.0, right_eye=math.nan) is False
+    assert face_blink(left_eye=math.nan, right_eye=math.nan) is False
+
+
+def test_face_blink_out_of_range_values():
+    """AC6: values outside 0.0-1.0 are compared as they are, no clamping."""
+    assert face_blink(left_eye=-0.1, right_eye=-0.1) is True
+    assert face_blink(left_eye=1.2, right_eye=1.2) is False
+
+
+def test_face_blink_threshold_in_range():
+    """AC8: the threshold is a float strictly inside the openness scale."""
+    assert isinstance(FACE_BLINK_OPENNESS, float)
+    assert 0.0 < FACE_BLINK_OPENNESS < 1.0
+
+
+# ===========================================================================
+#  FACE registry
+# ===========================================================================
+
+def test_face_registry_has_blink():
+    """AC7: the face registry maps face_blink to its detector."""
+    assert set(FACE_DETECTORS) == {"face_blink"}
+    assert FACE_DETECTORS["face_blink"] is face_blink
 
 
 # ===========================================================================
