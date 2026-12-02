@@ -1,0 +1,1 @@
+- #6: New `face_blink` detector: reports when both eyes are closed on a frame, so a challenge can ask for a blink (threshold 0.2 is provisional until confirmed with real readings).
