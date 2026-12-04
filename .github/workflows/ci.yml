@@ -41,7 +41,7 @@ jobs:
     runs-on: ${{ vars.HAAM_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -64,7 +64,7 @@ jobs:
             echo "Changed files: $(wc -l < "$RUNNER_TEMP/changed-files") (empty list = full run)"
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.changes.outputs.docs_only != 'true'
         with:
           python-version-file: .python-version
